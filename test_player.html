@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Fala Comigo - Teste de Vozes Geradas</title>
+  <style>
+    :root {
+      --bg: #FDFCF8;
+      --card-bg: #FFFFFF;
+      --primary: #58CC02;
+      --primary-dark: #46A302;
+      --text: #3C3C3C;
+      --text-soft: #777777;
+      --border: #E5E5E5;
+      --shadow: 0 4px 12px rgba(0,0,0,0.06);
+    }
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      margin: 0;
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    .header {
+      text-align: center;
+      max-width: 700px;
+      margin-bottom: 30px;
+    }
+    h1 {
+      color: #2B2D42;
+      font-size: 28px;
+      margin-bottom: 8px;
+    }
+    p.subtitle {
+      color: var(--text-soft);
+      font-size: 16px;
+      line-height: 1.5;
+    }
+    .badge {
+      display: inline-block;
+      background: #E8F5E9;
+      color: #2E7D32;
+      padding: 6px 14px;
+      border-radius: 20px;
+      font-weight: 600;
+      font-size: 14px;
+      margin-bottom: 16px;
+    }
+    .container {
+      width: 100%;
+      max-width: 800px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .card {
+      background: var(--card-bg);
+      border: 2px solid var(--border);
+      border-radius: 16px;
+      padding: 20px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      transition: transform 0.15s ease;
+    }
+    .card:hover {
+      border-color: #CBD5E1;
+    }
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .card-title {
+      font-size: 18px;
+      font-weight: 700;
+      color: #1E293B;
+    }
+    .card-phrase {
+      font-size: 15px;
+      color: #475569;
+      font-style: italic;
+      background: #F8FAFC;
+      padding: 8px 12px;
+      border-radius: 8px;
+      border-left: 4px solid var(--primary);
+    }
+    audio {
+      width: 100%;
+      margin-top: 6px;
+    }
+    .voice-tag {
+      font-size: 12px;
+      font-weight: 600;
+      padding: 4px 8px;
+      border-radius: 6px;
+      background: #E2E8F0;
+      color: #475569;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="header">
+    <div class="badge">🎙️ Estúdio de Avaliação de Vozes</div>
+    <h1>Oça as Amostras de Áudio Sintetizadas</h1>
+    <p class="subtitle">
+      Abaixo estão as frases geradas com alta clareza para o projeto <strong>Fala Comigo</strong>. 
+      Ouça cada uma para avaliar o tom e a dicção antes da substituição final.
+    </p>
+  </div>
+
+  <div class="container">
+
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">🎉 Elogio: Arrasou!</span>
+        <span class="voice-tag">Voz Neural PT-BR (Francisca)</span>
+      </div>
+      <div class="card-phrase">"Arrasou! Muito bem!"</div>
+      <audio controls src="/assets/sounds/test_audio/elogio_arrasou_Francisca.mp3"></audio>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">⭐ Elogio: Parabéns!</span>
+        <span class="voice-tag">Voz Neural PT-BR (Francisca)</span>
+      </div>
+      <div class="card-phrase">"Parabéns! Você conseguiu!"</div>
+      <audio controls src="/assets/sounds/test_audio/elogio_parabens_Francisca.mp3"></audio>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">⭐ Elogio: Parabéns! (Opção Thalia)</span>
+        <span class="voice-tag">Voz Neural PT-BR (Thalia)</span>
+      </div>
+      <div class="card-phrase">"Parabéns! Você conseguiu!"</div>
+      <audio controls src="/assets/sounds/test_audio/elogio_parabens_Thalia.mp3"></audio>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">👕 Instrução: Jogo das Roupas</span>
+        <span class="voice-tag">Voz Neural PT-BR (Francisca)</span>
+      </div>
+      <div class="card-phrase">"Vista o boneco! Arraste uma roupa até o corpo!"</div>
+      <audio controls src="/assets/sounds/test_audio/roupas_instrucao_Francisca.mp3"></audio>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">🔷 Instrução: Jogo das Formas</span>
+        <span class="voice-tag">Voz Neural PT-BR (Francisca)</span>
+      </div>
+      <div class="card-phrase">"Mova a forma até o lugar certo!"</div>
+      <audio controls src="/assets/sounds/test_audio/formas_instrucao_Francisca.mp3"></audio>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">🍓 Fonoestimulação Silábica: Morango</span>
+        <span class="voice-tag">Voz Neural PT-BR (Francisca)</span>
+      </div>
+      <div class="card-phrase">"Mo-ran-go! Morango!"</div>
+      <audio controls src="/assets/sounds/test_audio/silaba_morango_Francisca.mp3"></audio>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">🍌 Fonoestimulação Silábica: Banana</span>
+        <span class="voice-tag">Voz Neural PT-BR (Francisca)</span>
+      </div>
+      <div class="card-phrase">"Ba-na-na! Banana!"</div>
+      <audio controls src="/assets/sounds/test_audio/silaba_banana_Francisca.mp3"></audio>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">🔢 Número: Um</span>
+        <span class="voice-tag">Voz Neural PT-BR (Francisca)</span>
+      </div>
+      <div class="card-phrase">"Número um!"</div>
+      <audio controls src="/assets/sounds/test_audio/numero_1_Francisca.mp3"></audio>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">☀️ Janela do Tempo / Sala: Nível 1</span>
+        <span class="voice-tag">Voz Neural PT-BR (Francisca)</span>
+      </div>
+      <div class="card-phrase">"Veja como está o tempo lá fora hoje!"</div>
+      <audio controls src="/assets/sounds/test_audio/sala_nivel1_Francisca.mp3"></audio>
+    </div>
+
+  </div>
+
+</body>
+</html>

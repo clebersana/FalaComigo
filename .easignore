@@ -1,0 +1,8 @@
+node_modules/
+.expo/
+.npmrc
+.yarnrc
+.env
+android/
+ios/
+package-lock.json

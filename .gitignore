@@ -1,0 +1,68 @@
+# Learn more https://docs.github.com/en/get-started/getting-started-with-git/ignoring-files
+
+# dependencies
+node_modules/
+
+# Expo
+.expo/
+dist/
+web-build/
+expo-env.d.ts
+
+# Native
+.kotlin/
+*.orig.*
+*.jks
+*.p8
+*.p12
+*.key
+*.mobileprovision
+
+# Metro
+.metro-health-check*
+
+# debug
+npm-debug.*
+yarn-debug.*
+yarn-error.*
+
+# macOS
+.DS_Store
+*.pem
+
+# local env files
+.env*.local
+
+# typescript
+*.tsbuildinfo
+
+# generated native folders
+/ios
+/android
+
+# --- Acrescentado no primeiro envio ao GitHub ---
+# Python (scripts de voz)
+.venv/
+__pycache__/
+*.pyc
+
+# Logs, saídas de teste e dumps gerados
+*.log
+jest-log.txt
+jest-results.json
+test-output.txt
+compile_err.txt
+ts_errors.txt
+tsc_errors.txt
+e2_api*.json
+
+# Gravações de voz pessoais e amostras de teste
+assets/sounds/madrinha2/
+assets/sounds/amostra_madrinha.*
+assets/sounds/test_audio/
+assets/sounds/madrinha/test_*.mp3
+assets/sounds/madrinha/teste_*.mp3
+test_cloned/
+
+# Contém contexto familiar: só versionar se o repositório for privado
+plano-desenvolvimento-app-fala.md
