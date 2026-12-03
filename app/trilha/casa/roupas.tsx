@@ -8,6 +8,7 @@ import { pools, positiveOpeners } from '../../../data/pools';
 import { renderItemSvg } from '../../../components/svgs';
 import ProgressBar from '../../../components/ProgressBar';
 import { useProgression } from '../../../components/ProgressionManager';
+import { isLastChallengeOfPhase } from '../../../components/phaseIncentives';
 import { playOfflineVoice, playRandomElogio, playSyllables, stopVoice } from '../../../components/VoiceManager';
 
 const { width } = Dimensions.get('window');
@@ -63,6 +64,8 @@ export default function RoupasGameScreen() {
 
   const panVals = useRef<{ [key: string]: Animated.ValueXY }>({}).current;
   const panResponders = useRef<{ [key: string]: any }>({}).current;
+  // Peças já vestidas nesta fase (ref, porque os PanResponders guardam versões antigas do estado)
+  const placedCountRef = useRef(0);
 
   useEffect(() => {
     initRound();
@@ -92,6 +95,7 @@ export default function RoupasGameScreen() {
 
     setActiveRound(trayItems);
     setPlacedShapes([]);
+    placedCountRef.current = 0;
     setSessionProgress(0);
     setFeedbackType('neutral');
 
@@ -135,16 +139,23 @@ export default function RoupasGameScreen() {
     else if (gender === 'mp') colorName = colorData.mp;
     else if (gender === 'fp') colorName = colorData.fp;
 
-    const positiveWord = playRandomElogio();
-    const feedback = `${positiveWord}! ${itemData.nameSyllables.join('')} ${colorName}!`;
+    // A última peça da fase não ganha o elogio do acerto: o incentivo de fase concluída vem
+    // logo depois. (Hoje cada nível tem uma peça só, então é sempre ela.)
+    const isLast = isLastChallengeOfPhase(placedCountRef.current, levelConfig.targetPieces);
+    placedCountRef.current += 1;
+
+    let feedback = `${itemData.nameSyllables.join('')} ${colorName}!`;
+    if (!isLast) {
+      feedback = `${playRandomElogio()}! ${feedback}`;
+    }
 
     setFeedbackType('success');
     setFeedbackText(feedback);
 
-    // Fonoestimulação: dopo do elogio, soletra a peça
+    // Fonoestimulação: depois do elogio, soletra a peça (sem elogio, logo em seguida)
     setTimeout(() => {
       playSyllables(shape, itemData.nameSyllables);
-    }, 1500);
+    }, isLast ? 400 : 1500);
 
     setPlacedShapes(prev => {
       const updated = [...prev, shape];

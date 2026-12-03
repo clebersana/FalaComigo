@@ -101,10 +101,11 @@ export default function JogoDasMaosScreen() {
 
     // Modo Desafio
     if (finger === currentTargetFinger) {
-      playRandomElogio();
-      setFeedbackMsg(`Muito bem! Este é o "${value}"!`);
-
       if (challengeStep < FINGER_ORDER_KEYS.length - 1) {
+        // Ainda faltam dedos: este acerto ganha o elogio
+        playRandomElogio();
+        setFeedbackMsg(`Muito bem! Este é o "${value}"!`);
+
         setTimeout(() => {
           const nextIndex = challengeStep + 1;
           setChallengeStep(nextIndex);
@@ -119,7 +120,8 @@ export default function JogoDasMaosScreen() {
           }
         }, 1200);
       } else {
-        // Completou todos os 5 dedos do nível!
+        // Completou todos os 5 dedos do nível! O último dedo não ganha o elogio do acerto:
+        // só o incentivo de nível concluído (fogos, mensagem e voz).
         setShowCelebration(true);
         setFeedbackMsg(`🌟 VIVA! VOCÊ COMPLETOU O NÍVEL (${currentSublevel.name})! 🌟`);
         playOfflineVoice('maos_venceu', 'Viva! Você aprendeu os dedinhos!');

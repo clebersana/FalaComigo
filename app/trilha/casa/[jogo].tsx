@@ -10,8 +10,12 @@ import ProgressBar from '../../../components/ProgressBar';
 import CelebrationParticles from '../../../components/CelebrationParticles';
 import { useProgression } from '../../../components/ProgressionManager';
 import { playOfflineVoice, playRandomElogio, playSyllables, stopVoice } from '../../../components/VoiceManager';
+import { isLastChallengeOfPhase } from '../../../components/phaseIncentives';
 
 const { width } = Dimensions.get('window');
+
+// Quantos desafios tem cada fase (nível): o nível 1 tem só 1 e os níveis 2 a 5 têm 5.
+const getLevelTarget = (lvl: number) => (lvl === 1 ? 1 : 5);
 
 export default function GameScreen() {
   const router = useRouter();
@@ -34,6 +38,8 @@ export default function GameScreen() {
   const [feedbackText, setFeedbackText] = useState('');
   const [feedbackType, setFeedbackType] = useState<'success' | 'retry' | null>(null);
   const [showFinished, setShowFinished] = useState(false);
+  // Acerto do último desafio da fase: só confirma, sem festa (a festa é a de fase concluída)
+  const [quietSuccess, setQuietSuccess] = useState(false);
 
   // Animações
   const shakeAnimation = useRef(new Animated.Value(0)).current;
@@ -48,12 +54,13 @@ export default function GameScreen() {
   // Inicia ou avança a rodada
   useEffect(() => {
     // Nível 1: 1 rodada. Níveis 2+: 5 rodadas.
-    const targetProgress = currentLevel === 1 ? 1 : 5;
+    const targetProgress = getLevelTarget(currentLevel);
     
     if (sessionProgress < targetProgress && sessionProgress >= 0) {
       initRound();
     } else if (sessionProgress === targetProgress) {
       if (currentLevel < 5 && !isRoutine) {
+         setQuietSuccess(false); // aqui sim: o incentivo de fase concluída, com a comemoração
          setFeedbackType('success');
          setFeedbackText(`Nível ${currentLevel} Concluído!`);
          Speech.stop();
@@ -74,6 +81,7 @@ export default function GameScreen() {
   const initRound = () => {
     setFeedbackText('');
     setFeedbackType(null);
+    setQuietSuccess(false);
     setWrongClicked([]);
     setShowParticles(false);
     
@@ -204,20 +212,32 @@ export default function GameScreen() {
 
     if (key === correctKey) {
       // ACERTO
-      triggerCelebration();
+      // O último desafio da fase não ganha o incentivo do acerto (elogio falado, texto festivo,
+      // fogos e dancinha do cartão): quem comemora é o incentivo de fase concluída, logo depois.
+      const isLast = isLastChallengeOfPhase(sessionProgress, getLevelTarget(currentLevel));
+      // Nome como se escreve, com acento ("maçã", "limão"); a chave interna vem sem acento
+      const itemName = itemData.nameSyllables.join('').toLowerCase();
 
-      const positiveWord = playRandomElogio();
+      if (isLast) {
+        setQuietSuccess(true);
+        setFeedbackText(`É o/a ${itemName}`);
+      } else {
+        triggerCelebration();
+
+        const positiveWord = playRandomElogio();
       
-      const funEmojis = ['✨', '🎉', '🌟', '🏆', '💖', '🎈'];
-      const randomEmoji = funEmojis[Math.floor(Math.random() * funEmojis.length)];
-      setFeedbackText(`${positiveWord}! É o/a ${key} ${randomEmoji}`);
+        const funEmojis = ['✨', '🎉', '🌟', '🏆', '💖', '🎈'];
+        const randomEmoji = funEmojis[Math.floor(Math.random() * funEmojis.length)];
+        setFeedbackText(`${positiveWord}! É o/a ${itemName} ${randomEmoji}`);
+      }
       
       setFeedbackType('success');
 
-      // Aguarda 1.2s e fala o nome do item / sílabas
+      // Fala o nome do item / sílabas: 1,2 s depois, para o elogio terminar. No último desafio
+      // não há elogio, então o nome começa logo (0,4 s) e tem mais tempo antes da fase concluída.
       setTimeout(() => {
         speakSyllables(itemData.nameSyllables);
-      }, 1200);
+      }, isLast ? 400 : 1200);
 
       // Avança a barra de progresso após 3 segundos
       setTimeout(() => {
@@ -292,7 +312,7 @@ export default function GameScreen() {
           {/* Progresso (Somente mostra quando não finalizado, exibe as 5 estrelas ou 1) */}
           {!showFinished && currentLevel <= 5 && (
              // Usamos o targetProgress calculado com base no level (1 ou 5)
-            <ProgressBar current={sessionProgress} total={currentLevel === 1 ? 1 : 5} />
+            <ProgressBar current={sessionProgress} total={getLevelTarget(currentLevel)} />
           )} 
           
           {/* Card da Instrução Parlante */}
@@ -363,7 +383,7 @@ export default function GameScreen() {
           <View style={styles.feedbackPanel}>
             {feedbackType === 'success' && (
               <View style={[styles.feedbackBox, styles.successBox]}>
-                <Text style={styles.feedbackEmoji}>🎉</Text>
+                {!quietSuccess && <Text style={styles.feedbackEmoji}>🎉</Text>}
                 <Text style={styles.feedbackMessage}>{feedbackText}</Text>
               </View>
             )}

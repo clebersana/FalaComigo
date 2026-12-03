@@ -8,6 +8,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { COLORS, RADIUS, SHADOWS } from '../../../theme/theme';
 import ProgressBar from '../../../components/ProgressBar';
 import { useProgression } from '../../../components/ProgressionManager';
+import { isLastChallengeOfPhase } from '../../../components/phaseIncentives';
 
 const SCALE = [
   { note: 'Dó', symbol: '♩', pitch: 0.6 },
@@ -169,8 +170,13 @@ export default function BolhasMusicaisScreen() {
       playXylophone(bubble.note);
       
       setExpectedNoteIndex(bubble.noteIndex + 1);
-      if (bubble.noteIndex + 1 < bubbles.length) {
+      if (bubbles.length > 1) {
+         // Ainda restam bolhas nesta rodada. (Antes o teste comparava a posição da nota com
+         // quantas bolhas restavam, e o "escala completa" aparecia antes da hora.)
          setFeedbackText(`Muito bem! Agora o ${SCALE[bubble.noteIndex + 1].note}`);
+      } else if (isLastChallengeOfPhase(sessionProgress, getLevelTarget(currentLevel))) {
+         // Última bolha da última rodada: sem o incentivo do acerto, vem o de nível concluído
+         setFeedbackText(`Estourou o ${bubble.note}!`);
       } else {
          setFeedbackText(`Incrível! Escala completa!`);
       }

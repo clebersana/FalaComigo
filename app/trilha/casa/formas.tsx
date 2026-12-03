@@ -8,6 +8,7 @@ import { pools, positiveOpeners } from '../../../data/pools';
 import { renderItemSvg } from '../../../components/svgs';
 import ProgressBar from '../../../components/ProgressBar';
 import { useProgression } from '../../../components/ProgressionManager';
+import { isLastChallengeOfPhase } from '../../../components/phaseIncentives';
 import { playOfflineVoice, playRandomElogio, playSyllables, stopVoice } from '../../../components/VoiceManager';
 
 const { width } = Dimensions.get('window');
@@ -56,6 +57,8 @@ export default function FormasGameScreen() {
 
   // Ref MUTABLE para o round ativo — corrige stale closure nos PanResponders
   const activeRoundRef = useRef<{ shape: string; color: string }[]>([]);
+  // Quantas peças já foram encaixadas nesta rodada (ref pelo mesmo motivo: closures antigas)
+  const placedCountRef = useRef(0);
 
   const panVals = useRef<{ [key: string]: Animated.ValueXY }>({}).current;
   const panResponders = useRef<{ [key: string]: any }>({}).current;
@@ -121,9 +124,10 @@ export default function FormasGameScreen() {
 
     Object.keys(panVals).forEach(k => delete panVals[k]);
     Object.keys(panResponders).forEach(k => delete panResponders[k]);
-    // Não zeramos boardAbsPos: o board não muda de posição na tela entre rodadas
-    // Apenas limpamos os offsets relativos dos buracos q mudarão
-    holeRelLayouts.current = {};
+    // Não zeramos boardAbsPos: o board não muda de posição na tela entre rodadas.
+    // Também não zeramos holeRelLayouts: um buraco que continua no mesmo lugar na rodada seguinte
+    // não dispara onLayout de novo, e sem a medida guardada a peça dele nunca encaixava (a criança
+    // ficava presa na rodada). Se o buraco mudar de lugar, o onLayout atualiza a medida.
 
     shuffledTray.forEach(item => {
       panVals[item.shape] = new Animated.ValueXY({ x: 0, y: 0 });
@@ -132,6 +136,7 @@ export default function FormasGameScreen() {
 
     // Actualiza o ref mutable ANTES de qualquer setState
     activeRoundRef.current = shuffledTray;
+    placedCountRef.current = 0;
 
     setActiveRound(shuffledTray);
     setPlacedShapes([]);
@@ -219,22 +224,33 @@ export default function FormasGameScreen() {
     const colorData = pool.colors[color];
     const colorName = gender === 'f' ? colorData.f : colorData.m;
 
-    const positiveWord = playRandomElogio();
-    const feedback = `${positiveWord}! ${shape} ${colorName}!`;
+    // A peça que fecha a última rodada da fase não ganha o elogio do acerto: o incentivo de
+    // fase concluída vem logo depois. Nas outras peças tudo segue como antes.
+    placedCountRef.current += 1;
+    const closesRound = placedCountRef.current >= activeRoundRef.current.length;
+    const isLast = closesRound && isLastChallengeOfPhase(sessionProgress, getLevelTarget(currentLevel));
+
+    // O nome vem das sílabas, que já têm acento e inicial maiúscula (ex.: "Círculo")
+    let feedback = `${itemData.nameSyllables.join('')} ${colorName}!`;
+    if (!isLast) {
+      feedback = `${playRandomElogio()}! ${feedback}`;
+    }
 
     setFeedbackType('success');
     setFeedbackText(feedback);
 
+    // Sem elogio antes, o nome da peça começa logo
     setTimeout(() => {
       playSyllables(shape, itemData.nameSyllables);
-    }, 1500);
+    }, isLast ? 400 : 1500);
 
     setPlacedShapes(prev => {
       const updated = [...prev, shape];
       // USA O REF para evitar stale closure (activeRound ainda pode ser [] na closure antiga)
       if (updated.length >= activeRoundRef.current.length) {
         setFeedbackType('success');
-        setFeedbackText('Perfeito!');
+        // "Perfeito!" fecha a rodada; na última da fase quem fecha é o incentivo de fase concluída
+        if (!isLast) setFeedbackText('Perfeito!');
         setTimeout(() => {
           setSessionProgress(prevP => prevP + 1);
         }, 3000);

@@ -7,6 +7,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { COLORS, RADIUS, SHADOWS } from '../../../theme/theme';
 import ProgressBar from '../../../components/ProgressBar';
 import { useProgression } from '../../../components/ProgressionManager';
+import { isLastChallengeOfPhase } from '../../../components/phaseIncentives';
 
 // Removido Dimensions estático do escopo global para garantir responsividade
 
@@ -135,8 +136,13 @@ export default function BolhasGameScreen() {
       Speech.speak(`${bubble.number}`, { language: 'pt-BR', rate: 0.9 });
       
       setExpectedNumber(bubble.number + 1);
-      if (bubble.number < bubbles.length) {
+      if (bubbles.length > 1) {
+         // Ainda restam bolhas nesta rodada. (Antes o teste comparava o número da bolha com
+         // quantas restavam, e o "completou" aparecia antes da hora nos níveis 3 a 5.)
          setFeedbackText(`Muito bem! Agora o ${bubble.number + 1}`);
+      } else if (isLastChallengeOfPhase(sessionProgress, getLevelTarget(currentLevel))) {
+         // Última bolha da última rodada: sem o incentivo do acerto, vem o de nível concluído
+         setFeedbackText(`Estourou o ${bubble.number}!`);
       } else {
          setFeedbackText(`Incrível! Você completou!`);
       }
