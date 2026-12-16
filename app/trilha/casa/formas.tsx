@@ -10,6 +10,7 @@ import ProgressBar from '../../../components/ProgressBar';
 import { useProgression } from '../../../components/ProgressionManager';
 import { isLastChallengeOfPhase } from '../../../components/phaseIncentives';
 import { playOfflineVoice, playRandomElogio, playSyllables, stopVoice } from '../../../components/VoiceManager';
+import { isDropOnHole, measureOnPage } from '../../../components/formasDrop';
 
 const { width } = Dimensions.get('window');
 const pool = pools.formas;
@@ -47,13 +48,8 @@ export default function FormasGameScreen() {
   const [feedbackType, setFeedbackType] = useState<'success' | 'retry' | 'neutral'>('neutral');
   const [showFinished, setShowFinished] = useState(false);
 
-  // Refs de layout dos buracos (coordenadas RELATIVAS ao board)
+  // Cada buraco do tabuleiro, para medir onde ele está na tela no momento de soltar a peça
   const holeRefs = useRef<{ [key: string]: View | null }>({});
-  // Layout relativo de cada buraco dentro do tabuleiro
-  const holeRelLayouts = useRef<{ [key: string]: { x: number; y: number; width: number; height: number } }>({});
-  // Posição absoluta da borda superior-esquerda do board na tela
-  const boardAbsPos = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
-  const boardRef = useRef<View | null>(null);
 
   // Ref MUTABLE para o round ativo — corrige stale closure nos PanResponders
   const activeRoundRef = useRef<{ shape: string; color: string }[]>([]);
@@ -124,10 +120,6 @@ export default function FormasGameScreen() {
 
     Object.keys(panVals).forEach(k => delete panVals[k]);
     Object.keys(panResponders).forEach(k => delete panResponders[k]);
-    // Não zeramos boardAbsPos: o board não muda de posição na tela entre rodadas.
-    // Também não zeramos holeRelLayouts: um buraco que continua no mesmo lugar na rodada seguinte
-    // não dispara onLayout de novo, e sem a medida guardada a peça dele nunca encaixava (a criança
-    // ficava presa na rodada). Se o buraco mudar de lugar, o onLayout atualiza a medida.
 
     shuffledTray.forEach(item => {
       panVals[item.shape] = new Animated.ValueXY({ x: 0, y: 0 });
@@ -146,20 +138,6 @@ export default function FormasGameScreen() {
     setTimeout(() => {
       playOfflineVoice('formas_instrucao', 'Mova a forma até o lugar certo');
     }, 450);
-
-    // Re-mede a posição absoluta do board após o React terminar de renderizar
-    // Delay de 250ms garante que o layout está estabilizado mesmo após re-renders
-    setTimeout(() => {
-      if (boardRef.current) {
-        (boardRef.current as any).measure(
-          (_fx: number, _fy: number, _fw: number, _fh: number, px: number, py: number) => {
-            if (px !== 0 || py !== 0) {
-              boardAbsPos.current = { x: px, y: py };
-            }
-          }
-        );
-      }
-    }, 250);
   };
 
   const initShake = () => {
@@ -171,31 +149,6 @@ export default function FormasGameScreen() {
     ]).start();
   };
 
-  /**
-   * Verifica se o ponto (dropX, dropY) em coordenadas de TELA cai
-   * dentro do buraco de `shape`. Usa:
-   *   boardAbsPos (pageX/Y da borda do board, medido no onLayout com measure())
-   *   + holeRelLayouts (offset relativo dentro do board, do onLayout simples)
-   */
-  const isDropOnCorrectHole = (
-    shape: string,
-    dropX: number,
-    dropY: number
-  ): boolean => {
-    const rel = holeRelLayouts.current[shape];
-    if (!rel) return false;
-
-    const absX = boardAbsPos.current.x + rel.x;
-    const absY = boardAbsPos.current.y + rel.y;
-
-    const centerX = absX + rel.width / 2;
-    const centerY = absY + rel.height / 2;
-    const tolX = rel.width * 0.55;
-    const tolY = rel.height * 0.55;
-
-    return Math.abs(dropX - centerX) < tolX && Math.abs(dropY - centerY) < tolY;
-  };
-
   const createPanResponder = (shapeObj: { shape: string; color: string }) => {
     const { shape, color } = shapeObj;
     return PanResponder.create({
@@ -204,12 +157,19 @@ export default function FormasGameScreen() {
         [null, { dx: panVals[shape].x, dy: panVals[shape].y }],
         { useNativeDriver: false }
       ),
-      onPanResponderRelease: (e, gesture) => {
-        // moveX e moveY são as coordenadas absolutas de tela onde o dedo foi solto
+      onPanResponderRelease: async (e) => {
+        // Coordenadas absolutas de tela de onde o dedo soltou a peça
         const dropX = e.nativeEvent.pageX;
         const dropY = e.nativeEvent.pageY;
+        const vals = panVals[shape];
 
-        if (isDropOnCorrectHole(shape, dropX, dropY)) {
+        // Onde o buraco está AGORA: ele pode ter trocado de lugar desde a última vez que foi medido
+        const hole = await measureOnPage(holeRefs.current[shape]);
+
+        // A rodada mudou enquanto medíamos: esta peça já não existe mais
+        if (!vals || panVals[shape] !== vals) return;
+
+        if (hole && isDropOnHole(dropX, dropY, hole)) {
           handleHit(shape, color);
         } else {
           handleMiss(shape);
@@ -342,6 +302,7 @@ export default function FormasGameScreen() {
               return (
                 <Animated.View
                   key={`piece-${item.shape}`}
+                  testID={`peca-${item.shape}`}
                   {...responder.panHandlers}
                   style={[
                     styles.dragPiece,
@@ -355,24 +316,8 @@ export default function FormasGameScreen() {
             })}
           </View>
 
-          {/* Wrapper simples para measure() confíável (Animated.View não suporta measure() na Web) */}
-          <View
-            ref={boardRef}
-            onLayout={() => {
-              // Mede posição absoluta do board imediatamente após layout
-              setTimeout(() => {
-                if (boardRef.current) {
-                  (boardRef.current as any).measure(
-                    (_fx: number, _fy: number, _fw: number, _fh: number, px: number, py: number) => {
-                      if (px !== 0 || py !== 0) {
-                        boardAbsPos.current = { x: px, y: py };
-                      }
-                    }
-                  );
-                }
-              }, 50);
-            }}
-          >
+          {/* Este wrapper só mantém a largura do tabuleiro como sempre foi; a posição dos buracos é medida ao soltar a peça */}
+          <View>
           <Animated.View
             style={[styles.board, { transform: [{ translateX: shakeAnimation }] }]}
           >
@@ -393,13 +338,9 @@ export default function FormasGameScreen() {
               return (
                 <View
                   key={`hole-${s}`}
+                  testID={`buraco-${s}`}
                   ref={ref => { holeRefs.current[s] = ref; }}
                   style={[styles.hole, { width: holeSize, height: holeSize }]}
-                  onLayout={(e) => {
-                    // Armazena posição RELATIVA ao board (sem measure assíncrono)
-                    const { x, y, width: w, height: h } = e.nativeEvent.layout;
-                    holeRelLayouts.current[s] = { x, y, width: w, height: h };
-                  }}
                 >
                   {renderItemSvg(s, 80, isPlaced ? placedFill : customOutline)}
                 </View>
