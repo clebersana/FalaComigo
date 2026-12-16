@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import {
   View, Text, StyleSheet, TouchableOpacity,
   StatusBar, ImageBackground, Platform, Modal
@@ -65,14 +65,13 @@ export default function CasaFloorPlan() {
   useFocusEffect(
     useCallback(() => {
       reportLevelCompleted();
+      // Quem volta de um jogo (router.back) encontra esta tela como a deixou: lê as estrelas de novo
+      // a cada vez que ela volta ao foco, para mostrar as que acabou de ganhar.
+      AsyncStorage.getItem('@fala_comigo_stars').then((v) => {
+        if (v) setStars(parseInt(v, 10));
+      });
     }, [reportLevelCompleted])
   );
-
-  useEffect(() => {
-    AsyncStorage.getItem('@fala_comigo_stars').then((v) => {
-      if (v) setStars(parseInt(v, 10));
-    });
-  }, []);
 
   const handleRoomPress = (roomRoute: string | null) => {
     if (!roomRoute) return;
@@ -335,6 +334,18 @@ export default function CasaFloorPlan() {
                 <Text style={styles.gameOptionText}>O Tempo</Text>
               </TouchableOpacity>
 
+              <TouchableOpacity
+                style={[styles.gameOption, { borderColor: COLORS.estar }]}
+                activeOpacity={0.7}
+                onPress={() => {
+                  setShowSalaMenu(false);
+                  router.push('/trilha/casa/boquinhas');
+                }}
+              >
+                <Text style={styles.gameOptionEmoji}>👄</Text>
+                <Text style={styles.gameOptionText}>Piano das Boquinhas</Text>
+              </TouchableOpacity>
+
             </View>
 
             <TouchableOpacity style={styles.closeMenuBtn} onPress={() => setShowSalaMenu(false)}>
@@ -479,6 +490,10 @@ const styles = StyleSheet.create({
   },
   menuOptionsRow: {
     flexDirection: 'row',
+    // Três cartões (130 cada) não cabem lado a lado num celular em pé: os que sobram descem para a
+    // linha de baixo, centralizados. Com dois cartões, ou em tela larga, nada muda.
+    flexWrap: 'wrap',
+    justifyContent: 'center',
     gap: 20,
   },
   gameOption: {
@@ -500,6 +515,7 @@ const styles = StyleSheet.create({
     fontFamily: 'Baloo2-Bold',
     fontSize: 18,
     color: COLORS.ink,
+    textAlign: 'center',
   },
   lockIconMini: {
     fontSize: 12,

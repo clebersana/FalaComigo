@@ -1,5 +1,5 @@
 export type LocationKey = 'casa' | 'clinica' | 'escola';
-export type GameId = 'roupas' | 'bolhas' | 'frutas' | 'formas' | 'bolhas_musicais' | 'maos';
+export type GameId = 'roupas' | 'bolhas' | 'frutas' | 'formas' | 'bolhas_musicais' | 'boquinhas';
 
 export interface RoutineNode {
   gameId: GameId;
@@ -24,10 +24,14 @@ export interface RoutineDay {
  * Rotina estendida: 10 dias
  * Padrão temático diário:
  *   Manhã       (casa)    → roupas       (vestir-se)
- *   Meio-manhã  (clinica) → formas       (terapia)
+ *   Meio-manhã  (clinica) → formas, depois boquinhas (terapia: olhar e fala)
  *   Almoço      (casa)    → frutas       (alimentação)
  *   Tarde       (escola)  → bolhas       (contar / números)
  *   Noite       (casa)    → bolhas_musicais (relaxar)
+ *
+ * O Piano das Boquinhas (boquinhas) é uma rodada por dia e NÃO segue os níveis abaixo: o jogo
+ * guarda sozinho em que família de sons e em que etapa de ajuda ela está e continua dali, então o
+ * "level" dele é só um número de preenchimento.
  *
  * Progressão:
  *   Dia 1   → Nível 1 em todos (introdução, única vez)
@@ -55,7 +59,10 @@ export const ROUTINE_CONFIG: RoutineDay[] = [
         id: "d1_p2", name: "Meio da Manhã",
         description: "Hora da Terapia! Vamos treinar o olhar.",
         location: "clinica",
-        nodes: [{ gameId: "formas", level: 1 }]
+        nodes: [
+          { gameId: "formas", level: 1 },
+          { gameId: "boquinhas", level: 1 }
+        ]
       },
       {
         id: "d1_p3", name: "Almoço",
@@ -95,7 +102,10 @@ export const ROUTINE_CONFIG: RoutineDay[] = [
         id: "d2_p2", name: "Meio da Manhã",
         description: "Mais formas para explorar na clínica.",
         location: "clinica",
-        nodes: [{ gameId: "formas", level: 2 }]
+        nodes: [
+          { gameId: "formas", level: 2 },
+          { gameId: "boquinhas", level: 1 }
+        ]
       },
       {
         id: "d2_p3", name: "Almoço",
@@ -135,7 +145,10 @@ export const ROUTINE_CONFIG: RoutineDay[] = [
         id: "d3_p2", name: "Meio da Manhã",
         description: "Revisão das formas geométricas.",
         location: "clinica",
-        nodes: [{ gameId: "formas", level: 2 }]
+        nodes: [
+          { gameId: "formas", level: 2 },
+          { gameId: "boquinhas", level: 1 }
+        ]
       },
       {
         id: "d3_p3", name: "Almoço",
@@ -175,7 +188,10 @@ export const ROUTINE_CONFIG: RoutineDay[] = [
         id: "d4_p2", name: "Meio da Manhã",
         description: "Formas mais difíceis — você consegue!",
         location: "clinica",
-        nodes: [{ gameId: "formas", level: 3 }]
+        nodes: [
+          { gameId: "formas", level: 3 },
+          { gameId: "boquinhas", level: 1 }
+        ]
       },
       {
         id: "d4_p3", name: "Almoço",
@@ -215,7 +231,10 @@ export const ROUTINE_CONFIG: RoutineDay[] = [
         id: "d5_p2", name: "Meio da Manhã",
         description: "Revisão das formas de nível 3.",
         location: "clinica",
-        nodes: [{ gameId: "formas", level: 3 }]
+        nodes: [
+          { gameId: "formas", level: 3 },
+          { gameId: "boquinhas", level: 1 }
+        ]
       },
       {
         id: "d5_p3", name: "Almoço",
@@ -255,7 +274,10 @@ export const ROUTINE_CONFIG: RoutineDay[] = [
         id: "d6_p2", name: "Meio da Manhã",
         description: "Formas avançadas — você topa o desafio?",
         location: "clinica",
-        nodes: [{ gameId: "formas", level: 4 }]
+        nodes: [
+          { gameId: "formas", level: 4 },
+          { gameId: "boquinhas", level: 1 }
+        ]
       },
       {
         id: "d6_p3", name: "Almoço",
@@ -295,7 +317,10 @@ export const ROUTINE_CONFIG: RoutineDay[] = [
         id: "d7_p2", name: "Meio da Manhã",
         description: "Revisão das formas avançadas.",
         location: "clinica",
-        nodes: [{ gameId: "formas", level: 4 }]
+        nodes: [
+          { gameId: "formas", level: 4 },
+          { gameId: "boquinhas", level: 1 }
+        ]
       },
       {
         id: "d7_p3", name: "Almoço",
@@ -335,7 +360,10 @@ export const ROUTINE_CONFIG: RoutineDay[] = [
         id: "d8_p2", name: "Meio da Manhã",
         description: "Formas difíceis — nível máximo!",
         location: "clinica",
-        nodes: [{ gameId: "formas", level: 5 }]
+        nodes: [
+          { gameId: "formas", level: 5 },
+          { gameId: "boquinhas", level: 1 }
+        ]
       },
       {
         id: "d8_p3", name: "Almoço",
@@ -375,7 +403,10 @@ export const ROUTINE_CONFIG: RoutineDay[] = [
         id: "d9_p2", name: "Meio da Manhã",
         description: "Revisão das formas mais difíceis — incrível!",
         location: "clinica",
-        nodes: [{ gameId: "formas", level: 5 }]
+        nodes: [
+          { gameId: "formas", level: 5 },
+          { gameId: "boquinhas", level: 1 }
+        ]
       },
       {
         id: "d9_p3", name: "Almoço",
@@ -420,7 +451,8 @@ export const ROUTINE_CONFIG: RoutineDay[] = [
         location: "clinica",
         nodes: [
           { gameId: "formas", level: 4 },
-          { gameId: "formas", level: 5 }
+          { gameId: "formas", level: 5 },
+          { gameId: "boquinhas", level: 1 }
         ]
       },
       {

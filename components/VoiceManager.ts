@@ -2,6 +2,7 @@ import { Platform } from 'react-native';
 import { Asset } from 'expo-asset';
 import * as expoAudio from 'expo-audio';
 import * as Speech from 'expo-speech';
+import { BOQUINHAS_SONS } from './boquinhasSons';
 
 // Mapeamento dos arquivos estáticos MP3 gerados
 const OFFLINE_VOICES: Record<string, any> = {
@@ -119,6 +120,12 @@ const OFFLINE_VOICES: Record<string, any> = {
   'silaba_pijama': require('../assets/sounds/madrinha/silaba_pijama.mp3')
 };
 
+// Piano das Boquinhas: uma gravação por vogal/sílaba ('silaba_pu', 'silaba_bo'...), geradas por
+// generate_boquinhas_sons.py. Se faltar alguma, playSyllables usa a voz do aparelho só nela.
+for (const [key, asset] of Object.entries(BOQUINHAS_SONS)) {
+  OFFLINE_VOICES[`silaba_${key}`] = asset;
+}
+
 const ELOGIOS_KEYS = [
   'elogio_otimo',
   'elogio_perfeito',
@@ -132,7 +139,7 @@ const ELOGIOS_KEYS = [
 let htmlAudio: any = null;
 let activePlayer: any = null;
 
-function resolveAssetUri(assetModule: any): string {
+export function resolveAssetUri(assetModule: any): string {
   if (!assetModule) return '';
   if (typeof assetModule === 'string') return assetModule;
   if (assetModule.uri) return assetModule.uri;

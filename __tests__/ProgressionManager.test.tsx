@@ -77,6 +77,37 @@ describe('ProgressionManager', () => {
     expect(screen.getByTestId('node').props.children).toBe('frutas');
   }, 15000);
 
+  it('na Hora da Terapia vêm as Formas e depois o Piano das Boquinhas, e só então o almoço', async () => {
+    // Dia 1, 2º momento (a clínica)
+    await AsyncStorage.setItem('@fala_comigo_routine_v1', JSON.stringify({
+      dayIndex: 0,
+      phaseIndex: 1,
+      nodeIndex: 0
+    }));
+
+    renderWithProvider();
+
+    await waitFor(() => expect(screen.queryByTestId('loading')).toBeNull(), { timeout: 10000 });
+
+    expect(screen.getByTestId('phase').props.children).toBe('d1_p2');
+    expect(screen.getByTestId('node').props.children).toBe('formas');
+
+    fireEvent.press(screen.getByTestId('complete'));
+
+    await waitFor(() => {
+      // Mesmo momento, próxima atividade
+      expect(screen.getByTestId('phase').props.children).toBe('d1_p2');
+      expect(screen.getByTestId('node').props.children).toBe('boquinhas');
+    }, { timeout: 5000 });
+
+    fireEvent.press(screen.getByTestId('complete'));
+
+    await waitFor(() => {
+      expect(screen.getByTestId('phase').props.children).toBe('d1_p3');
+      expect(screen.getByTestId('node').props.children).toBe('frutas');
+    }, { timeout: 5000 });
+  }, 20000);
+
   it('não muda de phase ao avançar node dentro da mesma phase', async () => {
     // Força a posição no Dia 10 (index 9), Fase 5 (noite), que tem 2 nodes musicais
     await AsyncStorage.setItem('@fala_comigo_routine_v1', JSON.stringify({
