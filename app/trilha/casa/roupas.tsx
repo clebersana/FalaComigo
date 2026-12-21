@@ -301,7 +301,7 @@ export default function RoupasGameScreen() {
             onPress={() => {
               if (isRoutine) {
                 completeCurrentActivity();
-                router.replace('/trilha');
+                router.dismissTo('/trilha');
               } else {
                 router.back();
               }

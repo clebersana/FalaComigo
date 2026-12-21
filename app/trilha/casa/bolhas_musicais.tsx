@@ -270,7 +270,7 @@ export default function BolhasMusicaisScreen() {
           <TouchableOpacity style={styles.menuBtn} onPress={() => {
               if (isRoutine) {
                  completeCurrentActivity();
-                 router.replace('/trilha');
+                 router.dismissTo('/trilha');
               } else {
                  router.replace('/trilha/casa');
               }

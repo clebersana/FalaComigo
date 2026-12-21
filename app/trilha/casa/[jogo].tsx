@@ -413,7 +413,7 @@ export default function GameScreen() {
             onPress={() => {
               if (isRoutine) {
                 completeCurrentActivity();
-                router.replace('/trilha');
+                router.dismissTo('/trilha');
               } else {
                 router.replace('/trilha/casa');
               }

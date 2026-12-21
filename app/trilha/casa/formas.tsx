@@ -366,7 +366,7 @@ export default function FormasGameScreen() {
             onPress={() => {
               if (isRoutine) {
                 completeCurrentActivity();
-                router.replace('/trilha');
+                router.dismissTo('/trilha');
               } else {
                 router.replace('/jogos-livres');
               }

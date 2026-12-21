@@ -17,7 +17,7 @@ export default function PhaseIllustration({ phase, onStart, offsetX = 80, offset
 
   useEffect(() => {
     // Loop de animação dependendo da fase
-    Animated.loop(
+    const loop = Animated.loop(
       Animated.sequence([
         Animated.timing(anim, {
           toValue: 1,
@@ -32,7 +32,10 @@ export default function PhaseIllustration({ phase, onStart, offsetX = 80, offset
           useNativeDriver: false,
         }),
       ])
-    ).start();
+    );
+    loop.start();
+    // Sem isto, cada vez que a trilha é aberta de novo a animação da anterior continuaria rodando para sempre
+    return () => loop.stop();
   }, [anim]);
 
   // Cores interpoladas baseadas no período

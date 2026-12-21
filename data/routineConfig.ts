@@ -40,6 +40,10 @@ export interface RoutineDay {
  *   Dias 6-7 → Nível 4 (2 passagens)
  *   Dias 8-9 → Nível 5 (2 passagens)
  *   Dia 10  → Revisão mista (níveis 3-5)
+ *
+ * A trilha é infinita: depois da última atividade do Dia 10 o ratinho volta ao Dia 1 e começa uma
+ * nova volta (ver data/trailProgress.ts). O adulto também pode devolver o ratinho a um momento
+ * anterior pelo mapa; as estrelas e o número de voltas não mudam com isso.
  */
 export const ROUTINE_CONFIG: RoutineDay[] = [
   // ─────────────────────────────────────────

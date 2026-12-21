@@ -1,12 +1,9 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { ROUTINE_CONFIG, RoutineDay, RoutinePhase, RoutineNode, LocationKey } from '../data/routineConfig';
+import { TRAIL_START, TrailProgress, advance, jumpTo, normalizeProgress } from '../data/trailProgress';
 
-interface ProgressionData {
-  dayIndex: number;
-  phaseIndex: number;
-  nodeIndex: number;
-}
+const STORAGE_KEY = '@fala_comigo_routine_v1';
 
 interface ProgressionContextData {
   isLoading: boolean;
@@ -14,9 +11,23 @@ interface ProgressionContextData {
   currentPhase: RoutinePhase;
   currentNode: RoutineNode;
   currentLocation: LocationKey;
-  
+
+  /** Onde o ratinho está (posições dentro de ROUTINE_CONFIG). */
+  dayIndex: number;
+  phaseIndex: number;
+  nodeIndex: number;
+  /** Voltas completas já dadas na trilha (0 = primeira volta). */
+  lap: number;
+  /** A trilha acabou de dar a volta e a comemoração ainda não foi mostrada. */
+  lapCelebrationPending: boolean;
+
   // Ações
-  completeCurrentActivity: () => void;
+  /** A atividade atual foi concluída: segue para a próxima (depois da última, volta ao Dia 1). */
+  completeCurrentActivity: () => Promise<void>;
+  /** Leva o ratinho de volta ao começo de um momento anterior. Devolve false se o ponto não é anterior. */
+  goToPhase: (dayIndex: number, phaseIndex: number) => boolean;
+  /** A comemoração da volta já foi vista. */
+  acknowledgeLap: () => void;
   resetProgress: () => void; // Apenas para debug/admin
 }
 
@@ -30,104 +41,84 @@ export const useProgression = () => {
 
 export const ProgressionProvider = ({ children }: { children: React.ReactNode }) => {
   const [isLoading, setIsLoading] = useState(true);
-  const [progress, setProgress] = useState<ProgressionData>({ dayIndex: 0, phaseIndex: 0, nodeIndex: 0 });
+  const [progress, setProgress] = useState<TrailProgress>(TRAIL_START);
+  // O que vale é sempre o último valor, mesmo que duas ações cheguem antes de o React redesenhar.
+  const latest = useRef<TrailProgress>(TRAIL_START);
 
   useEffect(() => {
+    const loadProgress = async () => {
+      try {
+        const saved = await AsyncStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          // Também aceita o formato antigo (sem voltas) e posições que não existem mais
+          latest.current = normalizeProgress(JSON.parse(saved));
+          setProgress(latest.current);
+        }
+      } catch (e) {
+        console.warn("Erro ao carregar progressão:", e);
+      } finally {
+        setIsLoading(false);
+      }
+    };
     loadProgress();
   }, []);
 
-  const loadProgress = async () => {
+  /** Salva no disco primeiro e só então avisa a tela (é isso que faz o ratinho andar no mapa). */
+  const commit = useCallback(async (next: TrailProgress) => {
+    latest.current = next;
     try {
-      const saved = await AsyncStorage.getItem('@fala_comigo_routine_v1');
-      if (saved) {
-        setProgress(JSON.parse(saved));
-      }
+      await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(next));
     } catch (e) {
-      console.warn("Erro ao carregar progressão:", e);
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  const saveProgress = (newProgress: ProgressionData) => {
-    // Atualiza React UI instantaneamente
-    setProgress(newProgress);
-    // Salva silenciosamente
-    AsyncStorage.setItem('@fala_comigo_routine_v1', JSON.stringify(newProgress)).catch((e) => {
       console.warn("Erro ao salvar progressão:", e);
-    });
-  };
-
-  const completeCurrentActivity = async () => {
-    let nextProg = { ...progress };
-
-    let { dayIndex, phaseIndex, nodeIndex } = nextProg;
-    
-    const day = ROUTINE_CONFIG[dayIndex];
-    if (!day) return; 
-    
-    const phase = day.phases[phaseIndex];
-    if (!phase) return;
-
-    nodeIndex++;
-    
-    if (nodeIndex >= phase.nodes.length) {
-      nodeIndex = 0;
-      phaseIndex++;
-      
-      if (phaseIndex >= day.phases.length) {
-        phaseIndex = 0;
-        dayIndex++;
-        if (dayIndex >= ROUTINE_CONFIG.length) {
-          // Loop infinito! Voltamos ao Dia 1 quando a criança completa tudo.
-          dayIndex = 0;
-          phaseIndex = 0;
-          nodeIndex = 0;
-        }
-      }
     }
+    // latest.current e não next: se outra ação chegou enquanto salvava, a tela mostra a mais nova
+    setProgress(latest.current);
+  }, []);
 
-    nextProg = { dayIndex, phaseIndex, nodeIndex };
-    
-    // 1. Salva no disco FIRMEMENTE primeiro
-    try {
-      await AsyncStorage.setItem('@fala_comigo_routine_v1', JSON.stringify(nextProg));
-    } catch(e) { console.warn(e); }
-    
-    // 2. Avisa os ouvintes do React (Isso desencadeia a mudança no mapa)
-    setProgress(nextProg);
-  };
+  const completeCurrentActivity = useCallback(() => commit(advance(latest.current)), [commit]);
 
-  const resetProgress = () => {
-    saveProgress({ dayIndex: 0, phaseIndex: 0, nodeIndex: 0 });
-  };
+  const goToPhase = useCallback((dayIndex: number, phaseIndex: number) => {
+    const next = jumpTo(latest.current, { dayIndex, phaseIndex });
+    if (!next) return false;
+    commit(next);
+    return true;
+  }, [commit]);
 
-  if (isLoading) return null; // Or LoadingScreen
+  const acknowledgeLap = useCallback(() => {
+    if (!latest.current.lapCelebrationPending) return;
+    commit({ ...latest.current, lapCelebrationPending: false });
+  }, [commit]);
 
-  // Fallbacks super seguros em caso de dados corrompidos
-  const safeDayIndex = Math.min(progress.dayIndex, ROUTINE_CONFIG.length - 1);
-  const currentDay = ROUTINE_CONFIG[safeDayIndex];
-  
-  const safePhaseIndex = Math.min(progress.phaseIndex, currentDay.phases.length - 1);
-  const currentPhase = currentDay.phases[safePhaseIndex];
+  const resetProgress = useCallback(() => {
+    commit(TRAIL_START);
+  }, [commit]);
 
-  const safeNodeIndex = Math.min(progress.nodeIndex, currentPhase.nodes.length - 1);
-  const currentNode = currentPhase.nodes[safeNodeIndex];
+  const value = useMemo<ProgressionContextData | null>(() => {
+    const currentDay = ROUTINE_CONFIG[progress.dayIndex];
+    const currentPhase = currentDay.phases[progress.phaseIndex];
+    const currentNode = currentPhase.nodes[progress.nodeIndex];
+    return {
+      isLoading,
+      currentDay,
+      currentPhase,
+      currentNode,
+      currentLocation: currentPhase.location,
+      dayIndex: progress.dayIndex,
+      phaseIndex: progress.phaseIndex,
+      nodeIndex: progress.nodeIndex,
+      lap: progress.lap,
+      lapCelebrationPending: progress.lapCelebrationPending,
+      completeCurrentActivity,
+      goToPhase,
+      acknowledgeLap,
+      resetProgress,
+    };
+  }, [isLoading, progress, completeCurrentActivity, goToPhase, acknowledgeLap, resetProgress]);
 
-  const currentLocation = currentPhase.location;
+  if (isLoading || !value) return null; // Or LoadingScreen
 
   return (
-    <ProgressionContext.Provider 
-      value={{
-        isLoading,
-        currentDay,
-        currentPhase,
-        currentNode,
-        currentLocation,
-        completeCurrentActivity,
-        resetProgress
-      }}
-    >
+    <ProgressionContext.Provider value={value}>
       {children}
     </ProgressionContext.Provider>
   );

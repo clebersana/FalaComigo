@@ -520,7 +520,7 @@ export default function BoquinhasScreen() {
   const nextActivity = () => {
     stopEverything();
     completeCurrentActivity();
-    router.replace('/trilha');
+    router.dismissTo('/trilha');
   };
 
   const leave = () => {

@@ -6,6 +6,7 @@ import { FLAT_SUBLEVELS } from '../data/boquinhasProgression';
 
 let mockParams: Record<string, string> = {};
 const mockReplace = jest.fn();
+const mockDismissTo = jest.fn();
 const mockBack = jest.fn();
 let mockCanGoBack = true;
 const mockCompleteCurrentActivity = jest.fn();
@@ -14,6 +15,7 @@ jest.mock('expo-router', () => ({
   useRouter: () => ({
     push: jest.fn(),
     replace: mockReplace,
+    dismissTo: mockDismissTo,
     back: mockBack,
     canGoBack: () => mockCanGoBack,
   }),
@@ -95,7 +97,9 @@ describe('Piano das Boquinhas — aberto pela trilha (rotina)', () => {
     await fireEvent.press(screen.getByText('Próxima Atividade'));
 
     expect(mockCompleteCurrentActivity).toHaveBeenCalledTimes(1);
-    expect(mockReplace).toHaveBeenCalledWith('/trilha');
+    // volta para a trilha que já está aberta por baixo do jogo, sem empilhar outra
+    expect(mockDismissTo).toHaveBeenCalledWith('/trilha');
+    expect(mockReplace).not.toHaveBeenCalled();
   });
 
   it('a seta de voltar, depois de concluir a rodada, também conclui a atividade (ela não precisa repetir)', async () => {
@@ -105,7 +109,8 @@ describe('Piano das Boquinhas — aberto pela trilha (rotina)', () => {
     await fireEvent.press(screen.getByLabelText('Voltar'));
 
     expect(mockCompleteCurrentActivity).toHaveBeenCalledTimes(1);
-    expect(mockReplace).toHaveBeenCalledWith('/trilha');
+    expect(mockDismissTo).toHaveBeenCalledWith('/trilha');
+    expect(mockReplace).not.toHaveBeenCalled();
     expect(mockBack).not.toHaveBeenCalled();
   });
 
@@ -120,6 +125,7 @@ describe('Piano das Boquinhas — aberto pela trilha (rotina)', () => {
     expect(mockCompleteCurrentActivity).not.toHaveBeenCalled();
     expect(mockBack).toHaveBeenCalledTimes(1);
     expect(mockReplace).not.toHaveBeenCalled();
+    expect(mockDismissTo).not.toHaveBeenCalled();
   });
 
   it('sem histórico de navegação, a seta no meio da rodada leva para a trilha', async () => {
