@@ -11,15 +11,16 @@ import CelebrationParticles from '../../../components/CelebrationParticles';
 import { useProgression } from '../../../components/ProgressionManager';
 import { playOfflineVoice, playRandomElogio, playSyllables, stopVoice } from '../../../components/VoiceManager';
 import { isLastChallengeOfPhase } from '../../../components/phaseIncentives';
+import { challengesInLevel, levelFromParam, optionCountForLevel } from '../../../data/frutasNiveis';
 
 const { width } = Dimensions.get('window');
 
 // Quantos desafios tem cada fase (nível): o nível 1 tem só 1 e os níveis 2 a 5 têm 5.
-const getLevelTarget = (lvl: number) => (lvl === 1 ? 1 : 5);
+const getLevelTarget = challengesInLevel;
 
 export default function GameScreen() {
   const router = useRouter();
-  const { jogo, level, routine } = useLocalSearchParams();
+  const { jogo, level: levelParam, routine } = useLocalSearchParams();
   const isRoutine = routine === '1';
   const { completeCurrentActivity } = useProgression();
   
@@ -29,7 +30,8 @@ export default function GameScreen() {
 
   // Estados principais do Jogo
   const [sessionProgress, setSessionProgress] = useState(0); // 0 a 5
-  const [currentLevel, setCurrentLevel] = useState(1); // 1 a 5
+  // Aberto pela trilha (?level=3) começa no nível do dia; aberto pela Sala ou pelos Jogos Livres, no 1
+  const [currentLevel, setCurrentLevel] = useState(() => levelFromParam(levelParam)); // 1 a 5
   const [correctKey, setCorrectKey] = useState('');
   const [options, setOptions] = useState<string[]>([]);
   const [wrongClicked, setWrongClicked] = useState<string[]>([]);
@@ -95,16 +97,8 @@ export default function GameScreen() {
     const correct = keys[Math.floor(Math.random() * keys.length)];
     setCorrectKey(correct);
 
-    // Calcula o Estágio de Dificuldade com base na Rodada
-    const level = currentLevel;
-    let totalItems = 3;
-    if (level === 1) totalItems = 1;
-    else if (level === 2) totalItems = 2;
-    else if (level === 3) totalItems = 3;
-    else if (level === 4) totalItems = 5;
-    else if (level === 5) totalItems = 8;
-    
-    const numDistractors = totalItems - 1;
+    // Quantas opções aparecem depende do nível (1, 2, 3, 5 e 8)
+    const numDistractors = optionCountForLevel(currentLevel) - 1;
     
     // Pegar a cor instrucional do alvo para evitar ambiguidade (Frutas/Vegetais avisam a cor)
     const targetColor = pool.items[correct]?.instructionColor;
@@ -352,6 +346,7 @@ export default function GameScreen() {
               return (
                 <TouchableOpacity
                   key={shape}
+                  testID={`opcao-${shape}`}
                   activeOpacity={0.8}
                   onPress={() => handleItemPress(shape)}
                   disabled={feedbackType === 'success' || showFinished || isWrong}
