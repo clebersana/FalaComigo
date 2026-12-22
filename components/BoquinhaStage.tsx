@@ -52,6 +52,7 @@ export default function BoquinhaStage({ poses, showMouth, label, color, colorDee
     <View style={[styles.card, { borderColor: color }]}>
       <View style={styles.row}>
         <Animated.View
+          testID={showMouth ? 'palco-com-boquinha' : 'palco-so-letra'}
           style={[
             styles.circle,
             {

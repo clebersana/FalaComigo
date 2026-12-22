@@ -15,7 +15,13 @@ import {
   ttsTextFor,
   vowelOfSyllable,
 } from '../components/mouthPoses';
-import { buildChallengeOrder, helpConfigFor, visibleKeys } from '../components/boquinhasRules';
+import {
+  ALWAYS_MODELED_FAMILIES,
+  buildChallengeOrder,
+  helpConfigFor,
+  isAlwaysModeled,
+  visibleKeys,
+} from '../components/boquinhasRules';
 import { BOQUINHAS_SONS } from '../components/boquinhasSons';
 
 describe('Piano das Boquinhas — progressão', () => {
@@ -180,5 +186,51 @@ describe('Piano das Boquinhas — retirada gradual da ajuda', () => {
   it('exige sons mais longos nas etapas mais avançadas', () => {
     expect(helpConfigFor(1).minVoiceMs).toBeLessThan(helpConfigFor(2).minVoiceMs);
     expect(helpConfigFor(2).minVoiceMs).toBeLessThan(helpConfigFor(3).minVoiceMs);
+  });
+});
+
+describe('Piano das Boquinhas — as vogais sempre apresentam o desafio', () => {
+  const VOGAIS = FLAT_SUBLEVELS[0].sublevel.id;
+
+  it('a lista de famílias com demonstração fixa só tem famílias que existem no jogo', () => {
+    const ids = FLAT_SUBLEVELS.map((f) => f.sublevel.id);
+    for (const id of ALWAYS_MODELED_FAMILIES) expect(ids).toContain(id);
+    expect(isAlwaysModeled(VOGAIS)).toBe(true);
+  });
+
+  it('nas vogais o app faz a boquinha e o som antes de pedir, em todas as etapas', () => {
+    for (const stage of [1, 2, 3] as const) {
+      expect(helpConfigFor(stage, VOGAIS).modelBeforeAttempt).toBe(true);
+    }
+  });
+
+  it('nas vogais só a demonstração fica: o resto da ajuda continua saindo com as etapas', () => {
+    const etapa2 = helpConfigFor(2, VOGAIS);
+    expect(etapa2).toEqual({ ...helpConfigFor(2), modelBeforeAttempt: true });
+    expect(etapa2).toMatchObject({ revealKeysGradually: false, showMouthOnKeys: true, highlightTarget: true });
+
+    const etapa3 = helpConfigFor(3, VOGAIS);
+    expect(etapa3).toEqual({ ...helpConfigFor(3), modelBeforeAttempt: true });
+    expect(etapa3).toMatchObject({
+      showMouthOnKeys: false,
+      showMouthCue: false,
+      highlightTarget: false,
+      shuffleOrder: true,
+    });
+  });
+
+  it('nas outras famílias a demonstração continua saindo na etapa 2', () => {
+    const outras = FLAT_SUBLEVELS.filter((f) => f.sublevel.id !== VOGAIS);
+    expect(outras.length).toBeGreaterThan(10);
+    for (const family of outras) {
+      expect(helpConfigFor(1, family.sublevel.id).modelBeforeAttempt).toBe(true);
+      expect(helpConfigFor(2, family.sublevel.id).modelBeforeAttempt).toBe(false);
+      expect(helpConfigFor(3, family.sublevel.id).modelBeforeAttempt).toBe(false);
+    }
+  });
+
+  it('sem informar a família a regra é a de sempre', () => {
+    expect(helpConfigFor(2).modelBeforeAttempt).toBe(false);
+    expect(isAlwaysModeled(undefined)).toBe(false);
   });
 });

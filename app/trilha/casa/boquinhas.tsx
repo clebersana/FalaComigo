@@ -26,7 +26,7 @@ import { isLastChallengeOfPhase } from '../../../components/phaseIncentives';
 import { useProgression } from '../../../components/ProgressionManager';
 import { playOfflineVoice, playRandomElogio, playSyllables, stopVoice } from '../../../components/VoiceManager';
 import { mouthSequenceFor, soundKeyFor, ttsTextFor } from '../../../components/mouthPoses';
-import { buildChallengeOrder, helpConfigFor, visibleKeys } from '../../../components/boquinhasRules';
+import { buildChallengeOrder, helpConfigFor, isAlwaysModeled, visibleKeys } from '../../../components/boquinhasRules';
 import {
   BOQUINHAS_PROGRESSION,
   BoquinhasProgress,
@@ -83,6 +83,17 @@ const STAGE_LABELS: Record<number, string> = {
   3: 'só a letra e a cor',
 };
 
+// Nas vogais o app sempre mostra a boquinha e faz o som antes de cada tecla (boquinhasRules.ts)
+const STAGE_LABELS_MODELED: Record<number, string> = {
+  1: 'ajuda total',
+  2: 'todas as teclas',
+  3: 'letra e cor, com o som antes',
+};
+
+function helpStageLabel(stage: number, familyId: string): string {
+  return (isAlwaysModeled(familyId) ? STAGE_LABELS_MODELED : STAGE_LABELS)[stage];
+}
+
 async function addStars(amount: number) {
   try {
     const stored = await AsyncStorage.getItem(STARS_KEY);
@@ -93,6 +104,11 @@ async function addStars(amount: number) {
 
 type StageConfig = ReturnType<typeof helpConfigFor>;
 
+/** A ajuda que vale agora: depende da etapa e da família de sons. */
+function configFor(progress: BoquinhasProgress): StageConfig {
+  return helpConfigFor(progress.stage, FLAT_SUBLEVELS[progress.position].sublevel.id);
+}
+
 /** Frase enquanto espera por ela. */
 // "Família do P (PA - PE - PI - PÓ - PU)" → "Família do P": o chip é pequeno e as sílabas já aparecem nas teclas.
 function shortFamilyName(name: string): string {
@@ -100,7 +116,10 @@ function shortFamilyName(name: string): string {
 }
 
 function listeningCaption(config: StageConfig, label: string, colorName: string): string {
-  if (config.modelBeforeAttempt) return `Agora você! Faça o ${label}`;
+  if (config.modelBeforeAttempt) {
+    // Sem a tecla acesa (etapa 3) a frase diz qual é a cor dela
+    return config.highlightTarget ? `Agora você! Faça o ${label}` : `Agora você! Faça o ${label}. É a tecla ${colorName}.`;
+  }
   if (config.showMouthCue) return `Faça a boquinha do ${label}`;
   return `Faça o ${label}! É a tecla ${colorName}.`;
 }
@@ -193,7 +212,7 @@ export default function BoquinhasScreen() {
   const startMic = useCallback(async () => {
     if (!micWantedRef.current || phaseRef.current !== 'listening') return;
     const token = ++micToken.current;
-    const config = helpConfigFor(progressRef.current.stage);
+    const config = configFor(progressRef.current);
     const detector = createVoiceDetector({ minVoiceMs: config.minVoiceMs });
 
     const ok = await micStart((levelDb, nowMs) => {
@@ -240,11 +259,11 @@ export default function BoquinhasScreen() {
   );
 
   const beginListening = useCallback(() => {
-    const { position, stage } = progressRef.current;
+    const { position } = progressRef.current;
     const target = orderRef.current[challengeRef.current];
     const label = FLAT_SUBLEVELS[position].sublevel.syllables[target];
     setStageKey(target); // depois de explorar outra tecla, o palco volta para a tecla da vez
-    setCaption(listeningCaption(helpConfigFor(stage), label, PIANO_KEYS[target].colorName));
+    setCaption(listeningCaption(configFor(progressRef.current), label, PIANO_KEYS[target].colorName));
     go('listening');
     startMic();
     later(onListenTimeout, T.reprompt);
@@ -274,8 +293,8 @@ export default function BoquinhasScreen() {
       setRevealed(false);
       setForceCue(false);
 
-      const { position, stage } = progressRef.current;
-      const config = helpConfigFor(stage);
+      const { position } = progressRef.current;
+      const config = configFor(progressRef.current);
       const keyIdx = orderRef.current[index];
       const label = FLAT_SUBLEVELS[position].sublevel.syllables[keyIdx];
       setStageKey(keyIdx);
@@ -307,7 +326,7 @@ export default function BoquinhasScreen() {
       stopNote();
       progressRef.current = next;
       setProgress(next);
-      const newOrder = buildChallengeOrder(helpConfigFor(next.stage));
+      const newOrder = buildChallengeOrder(configFor(next));
       orderRef.current = newOrder;
       setOrder(newOrder);
       setDone(0);
@@ -540,12 +559,14 @@ export default function BoquinhasScreen() {
   // ── Visual ─────────────────────────────────────────────────────────────────
   const flat = FLAT_SUBLEVELS[progress.position];
   const sublevel = flat.sublevel;
-  const config = helpConfigFor(progress.stage);
+  const config = configFor(progress);
   const targetKey = order[challengeIndex];
   const stageDef = PIANO_KEYS[stageKey];
   const stageLabel = sublevel.syllables[stageKey];
   const stagePoses = mouthSequenceFor(sublevel.id, stageDef.vowel);
-  const showStageMouth = config.showMouthCue || revealed || forceCue || phase === 'exploring';
+  // Na demonstração (o app faz o som antes de pedir) a boquinha aparece mesmo nas etapas sem dica
+  const demonstrating = config.modelBeforeAttempt && phase === 'intro';
+  const showStageMouth = config.showMouthCue || revealed || forceCue || phase === 'exploring' || demonstrating;
   const visible = visibleKeys(config, order, challengeIndex);
   const resting = phase === 'responding' || phase === 'celebrating' || phase === 'finished';
 
@@ -632,7 +653,7 @@ export default function BoquinhasScreen() {
                 <Text style={styles.finishedText}>
                   {nextIsNewFamily
                     ? `Próxima: ${FLAT_SUBLEVELS[next.position].sublevel.name}`
-                    : `Próxima: etapa ${next.stage} de 3 (${STAGE_LABELS[next.stage]})`}
+                    : `Próxima: etapa ${next.stage} de 3 (${helpStageLabel(next.stage, FLAT_SUBLEVELS[next.position].sublevel.id)})`}
                 </Text>
                 <TouchableOpacity style={styles.primaryButton} onPress={() => startRun(next)}>
                   <Text style={styles.primaryButtonText}>Continuar ▶</Text>
@@ -701,8 +722,8 @@ export default function BoquinhasScreen() {
           <View style={[styles.modalCard, styles.levelModalCard]}>
             <Text style={styles.modalTitle}>📚 Escolha a família de sons</Text>
             <Text style={styles.modalText}>
-              Cada família tem 3 etapas: 1) ajuda total, 2) só a boquinha, 3) só a letra e a cor. Depois da etapa 3 entra a
-              próxima família.
+              Cada família tem 3 etapas: 1) ajuda total, 2) só a boquinha, 3) só a letra e a cor. Nas vogais o app sempre
+              mostra a boquinha e faz o som antes de cada tecla. Depois da etapa 3 entra a próxima família.
             </Text>
             <ScrollView style={styles.levelScroll}>
               {BOQUINHAS_PROGRESSION.map((category) => (

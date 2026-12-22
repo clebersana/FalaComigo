@@ -8,6 +8,10 @@ import { HelpStage, KEY_COUNT } from '../data/boquinhasProgression';
  * 2. Só a boquinha: todas as teclas aparecem e o app só mostra a boquinha (sem falar antes).
  * 3. Só a letra e a cor: sem boquinha como dica, na ordem embaralhada. A boquinha aparece depois
  *    que ela acerta, para reforçar a ligação entre letra, som e boca.
+ *
+ * Exceção: nas VOGAIS (o primeiro contato dela com os sons) o app faz sempre a demonstração antes de
+ * pedir cada tecla — mostra a boquinha, toca a nota e fala o som — em qualquer etapa. Ali a ajuda que
+ * vai saindo é a que fica durante a tentativa (boquinhas nas teclas, tecla acesa, ordem fixa).
  */
 export interface HelpConfig {
   stage: HelpStage;
@@ -59,8 +63,21 @@ const CONFIGS: Record<HelpStage, HelpConfig> = {
   },
 };
 
-export function helpConfigFor(stage: HelpStage): HelpConfig {
-  return CONFIGS[stage];
+/**
+ * Famílias em que a demonstração antes de cada tecla fica em todas as etapas. Para estender a outra
+ * família (ou a todas), basta acrescentar o `id` dela aqui.
+ */
+export const ALWAYS_MODELED_FAMILIES: readonly string[] = ['vogais_base'];
+
+export function isAlwaysModeled(familyId?: string): boolean {
+  return familyId !== undefined && ALWAYS_MODELED_FAMILIES.includes(familyId);
+}
+
+/** A ajuda da etapa. `familyId` é o id da família de sons ('vogais_base', 'p', 'b'...). */
+export function helpConfigFor(stage: HelpStage, familyId?: string): HelpConfig {
+  const config = CONFIGS[stage];
+  if (config.modelBeforeAttempt || !isAlwaysModeled(familyId)) return config;
+  return { ...config, modelBeforeAttempt: true };
 }
 
 /** Ordem em que as teclas viram a tecla da vez. Embaralha só na etapa em que isso está ligado. */

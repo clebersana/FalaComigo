@@ -41,6 +41,11 @@ Gravações humanas (precisa de: pip install numpy pyloudnorm soundfile, e do ff
   som, áudio vazio, barulho demais) não é gravado e aparece no fim da lista; gravação baixa, com
   ruído ou estourada é gravada, mas com aviso.
 
+Vogais soltas (A E I O U) na voz dora: a voz neural não sustenta uma vogal sozinha (sai com cara de
+outra língua), então o script mantém o tom e o volume dela e troca o "trato vocal" por um com os
+formantes do português brasileiro (afinar_vogais.py explica e confere). Para gerar as vogais do jeito
+antigo, sem esse ajuste, use --vogais-cruas.
+
 Nas vozes dora e francisca o script lê as sílabas de data/boquinhasProgression.ts, grava os mp3 em
 assets/sounds/boquinhas/ e reescreve components/boquinhasSons.ts (a lista que o app usa). Na voz
 humana a lista não muda (as chaves são as mesmas), só os mp3. Depois é só rodar o app.
@@ -148,7 +153,7 @@ def text_for(label: str) -> str:
 # ── Vozes ────────────────────────────────────────────────────────────────────
 
 
-def make_dora(model: str, voices: str, speed: float):
+def make_dora(model: str, voices: str, speed: float, tune_vowels: bool = True):
     from kokoro_onnx import Kokoro
 
     kokoro = Kokoro(model, voices)
@@ -157,6 +162,12 @@ def make_dora(model: str, voices: str, speed: float):
         samples, rate = kokoro.create(
             phonemes_for(label), voice="pf_dora", speed=speed, lang="pt-br", is_phonemes=True, trim=True
         )
+        if tune_vowels and len(label.strip()) == 1:
+            # Vogal solta: a voz neural sai com os formantes andando e o U/I fora do lugar (soa como outra
+            # língua). Mantém o tom e o volume dela e troca só o trato vocal (afinar_vogais.py).
+            from afinar_vogais import afinar_vogal
+
+            samples = afinar_vogal(label, samples, rate)
         return samples, rate
 
     return synth
@@ -493,6 +504,7 @@ def main():
     parser.add_argument("--vozes", default="voices-v1.0.bin", help="arquivo de vozes do Kokoro (só para --voz dora)")
     parser.add_argument("--velocidade", type=float, default=0.75, help="velocidade da voz Dora (menor = mais devagar)")
     parser.add_argument("--so", nargs="*", help="gera só estas sílabas (ex.: --so Bu Pu); o resto fica como está")
+    parser.add_argument("--vogais-cruas", action="store_true", help="voz dora: não afina as vogais soltas (A E I O U)")
     args = parser.parse_args()
 
     if args.voz == "humana":
@@ -502,7 +514,11 @@ def main():
 
     labels = read_labels()
     todo = [l for l in labels if not args.so or fold(l) in {fold(s) for s in args.so}]
-    synth = make_dora(args.modelo, args.vozes, args.velocidade) if args.voz == "dora" else make_francisca()
+    synth = (
+        make_dora(args.modelo, args.vozes, args.velocidade, tune_vowels=not args.vogais_cruas)
+        if args.voz == "dora"
+        else make_francisca()
+    )
 
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     print(f"Gerando {len(todo)} de {len(labels)} sons com a voz {args.voz}...")
@@ -511,6 +527,13 @@ def main():
         samples, measured = finish(samples, rate)
         write_mp3(samples, rate, OUT_DIR / f"{fold(label)}.mp3")
         print(f"  {label:<4} → {fold(label)}.mp3  (volume original {measured:5.1f} LUFS, agora {TARGET_LUFS})")
+        if args.voz == "dora" and len(label.strip()) == 1 and not args.vogais_cruas:
+            from afinar_vogais import check_formants
+
+            got, want, warnings = check_formants(label, samples, rate)
+            print(f"       formantes F1/F2/F3: {got[0]:.0f}/{got[1]:.0f}/{got[2]:.0f} Hz (referência {want[0]}/{want[1]}/{want[2]})")
+            for warning in warnings:
+                print(f"       ATENÇÃO: {warning}")
 
     keys = [fold(l) for l in labels]
     missing = [k for k in keys if not (OUT_DIR / f"{k}.mp3").exists()]
