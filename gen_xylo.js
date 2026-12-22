@@ -12,7 +12,12 @@ const notes = [
   { name: 'sol', freq: 392.00 },
   { name: 'la', freq: 440.00 },
   { name: 'si', freq: 493.88 },
-  { name: 'do2', freq: 523.25 }
+  { name: 'do2', freq: 523.25 },
+  // Oitava de cima, para as músicas de verdade (ex.: Parabéns pra Você vai do Sol ao Sol agudo)
+  { name: 're2', freq: 587.33 },
+  { name: 'mi2', freq: 659.25 },
+  { name: 'fa2', freq: 698.46 },
+  { name: 'sol2', freq: 783.99 }
 ];
 
 function writeWav(filename, samples) {

@@ -44,6 +44,11 @@ export interface RoutineDay {
  * A trilha é infinita: depois da última atividade do Dia 10 o ratinho volta ao Dia 1 e começa uma
  * nova volta (ver data/trailProgress.ts). O adulto também pode devolver o ratinho a um momento
  * anterior pelo mapa; as estrelas e o número de voltas não mudam com isso.
+ *
+ * As Bolhas Musicais (bolhas_musicais) mudam de conteúdo a cada volta, com os mesmos níveis 1-5:
+ * volta 0 = a escala (Dó a Dó agudo), volta 1 = "Parabéns pra Você" (a melodia, em 4 trechos; o
+ * nível 5 é a música inteira), volta 2 = a escala de novo, e assim por diante
+ * (ver cycleIndexForLap em data/bolhasMusicais.ts).
  */
 export const ROUTINE_CONFIG: RoutineDay[] = [
   // ─────────────────────────────────────────
